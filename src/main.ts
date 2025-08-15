@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { weatherInputSchema, weatherToolHandler } from "./tools/weatherTool.js";
 import { createUserInputSchema, createUserToolHandler } from "./tools/userTool.js";
+import { listUsersInputSchema, listUsersToolHandler } from "./tools/userListTool.js";
 
 /**
  * Función principal para iniciar el servidor MCP
@@ -31,6 +32,16 @@ async function startServer() {
       inputSchema: createUserInputSchema
     },
     createUserToolHandler
+  );
+
+  // Registrar la herramienta de listar usuarios
+  server.registerTool(
+    "listar-usuarios",
+    {
+      description: "Herramienta para listar todos los usuarios registrados",
+      inputSchema: listUsersInputSchema
+    },
+    listUsersToolHandler
   );
 
   // Iniciar el servidor

@@ -14030,6 +14030,9 @@ async function createUser(nombre, apellido, dni) {
 function generateId() {
   return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
 }
+async function getUsers() {
+  return [...users];
+}
 
 // src/tools/userTool.ts
 var createUserInputSchema = {
@@ -14066,6 +14069,33 @@ async function createUserToolHandler(params) {
   }
 }
 
+// src/tools/userListTool.ts
+var listUsersInputSchema = {};
+async function listUsersToolHandler() {
+  const users2 = await getUsers();
+  let usersList = users2.map(
+    (user) => `- ID: ${user.id}
+  Nombre: ${user.nombre} ${user.apellido}
+  DNI: ${user.dni}
+  Creado: ${user.createdAt.toLocaleString()}`
+  ).join("\n\n");
+  if (users2.length === 0) {
+    usersList = "No hay usuarios registrados en el sistema.";
+  } else {
+    usersList = `Se encontraron ${users2.length} usuario(s):
+
+${usersList}`;
+  }
+  return {
+    content: [
+      {
+        type: "text",
+        text: usersList
+      }
+    ]
+  };
+}
+
 // src/main.ts
 async function startServer() {
   const server = new McpServer({
@@ -14087,6 +14117,14 @@ async function startServer() {
       inputSchema: createUserInputSchema
     },
     createUserToolHandler
+  );
+  server.registerTool(
+    "listar-usuarios",
+    {
+      description: "Herramienta para listar todos los usuarios registrados",
+      inputSchema: listUsersInputSchema
+    },
+    listUsersToolHandler
   );
   const transport = new StdioServerTransport();
   await server.server.connect(transport);
