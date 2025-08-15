@@ -11453,9 +11453,9 @@ var Protocol = class {
    *
    * The Protocol object assumes ownership of the Transport, replacing any callbacks that have already been set, and expects that it is the only user of the Transport instance going forward.
    */
-  async connect(transport2) {
+  async connect(transport) {
     var _a, _b, _c;
-    this._transport = transport2;
+    this._transport = transport;
     const _onclose = (_a = this.transport) === null || _a === void 0 ? void 0 : _a.onclose;
     this._transport.onclose = () => {
       _onclose === null || _onclose === void 0 ? void 0 : _onclose();
@@ -13317,8 +13317,8 @@ var McpServer = class {
    *
    * The `server` object assumes ownership of the Transport, replacing any callbacks that have already been set, and expects that it is the only user of the Transport instance going forward.
    */
-  async connect(transport2) {
-    return await this.server.connect(transport2);
+  async connect(transport) {
+    return await this.server.connect(transport);
   }
   /**
    * Closes the connection.
@@ -13982,32 +13982,116 @@ var StdioServerTransport = class {
   }
 };
 
-// main.ts
-var server = new McpServer({
-  name: "My MCP Server",
-  version: "1.0.0"
-});
-server.registerTool(
-  "obtener-clima",
-  {
-    description: "Herramienta para obtener clima",
-    inputSchema: {
-      city: external_exports.string().describe("Ciudad para obtener el clima")
-    }
-  },
-  async ({ city }) => {
+// src/services/weatherService.ts
+async function getWeather(city) {
+  return {
+    city,
+    temperature: "25\xB0C",
+    condition: "soleado"
+  };
+}
+
+// src/tools/weatherTool.ts
+var weatherInputSchema = {
+  city: external_exports.string().describe("Ciudad para obtener el clima")
+};
+async function weatherToolHandler(params) {
+  const { city } = params;
+  const weatherData = await getWeather(city);
+  return {
+    content: [
+      {
+        type: "text",
+        text: `El clima en ${weatherData.city} es ${weatherData.condition} con una temperatura de ${weatherData.temperature}.`
+      }
+    ]
+  };
+}
+
+// src/services/userService.ts
+var users = [];
+async function createUser(nombre, apellido, dni) {
+  if (!nombre)
+    throw new Error("El campo nombre es obligatorio");
+  if (!apellido)
+    throw new Error("El campo apellido es obligatorio");
+  if (!dni)
+    throw new Error("El campo DNI es obligatorio");
+  const newUser = {
+    id: generateId(),
+    nombre,
+    apellido,
+    dni,
+    createdAt: /* @__PURE__ */ new Date()
+  };
+  users.push(newUser);
+  return newUser;
+}
+function generateId() {
+  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+// src/tools/userTool.ts
+var createUserInputSchema = {
+  nombre: external_exports.string().min(2, "El nombre debe tener al menos 2 caracteres").describe("Nombre del usuario"),
+  apellido: external_exports.string().min(2, "El apellido debe tener al menos 2 caracteres").describe("Apellido del usuario"),
+  dni: external_exports.string().min(8, "El DNI debe tener al menos 8 caracteres").describe("Documento Nacional de Identidad")
+};
+async function createUserToolHandler(params) {
+  const { nombre, apellido, dni } = params;
+  try {
+    const user = await createUser(nombre, apellido, dni);
     return {
       content: [
         {
           type: "text",
-          text: `El clima en ${city} es soleado con una temperatura de 25\xB0C.`
+          text: `Usuario creado correctamente:
+- Nombre: ${user.nombre}
+- Apellido: ${user.apellido}
+- DNI: ${user.dni}
+- ID: ${user.id}`
         }
       ]
     };
+  } catch (error) {
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Error al crear usuario: ${error.message}`
+        }
+      ],
+      isError: true
+    };
   }
-);
-var transport = new StdioServerTransport();
-await server.server.connect(transport);
+}
+
+// src/main.ts
+async function startServer() {
+  const server = new McpServer({
+    name: "My MCP Server",
+    version: "1.0.0"
+  });
+  server.registerTool(
+    "obtener-clima",
+    {
+      description: "Herramienta para obtener clima",
+      inputSchema: weatherInputSchema
+    },
+    weatherToolHandler
+  );
+  server.registerTool(
+    "crear-usuario",
+    {
+      description: "Herramienta para crear un nuevo usuario",
+      inputSchema: createUserInputSchema
+    },
+    createUserToolHandler
+  );
+  const transport = new StdioServerTransport();
+  await server.server.connect(transport);
+}
+await startServer();
 /*! Bundled license information:
 
 uri-js/dist/es5/uri.all.js:

@@ -5,7 +5,8 @@
   "main": "build/main.js",
   "scripts": {
     "build": "esbuild main.ts --bundle --platform=node --outfile=build/main.js --format=esm",
-    "dev": "npm run build && node build/main.js"
+    "dev": "npm run build && node build/main.js",
+    "start": "node build/main.js"
   },
   "keywords": [],
   "author": "",
