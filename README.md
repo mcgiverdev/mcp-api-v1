@@ -2,6 +2,10 @@
 
 Servidor MCP (Model Context Protocol) con arquitectura modular que permite conectarse a APIs externas.
 
+<a href="https://glama.ai/mcp/servers/@mcgiverdev/mcp-api-v1">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/@mcgiverdev/mcp-api-v1/badge" alt="API Server MCP server" />
+</a>
+
 ## Estructura del Proyecto
 
 ```
